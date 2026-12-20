@@ -152,6 +152,19 @@ export class GeneratedAudioEngine {
     return this.position + (this.startedAt == null ? 0 : Math.max(0, now - this.startedAt) * this.speed)
   }
 
+  // Sound leaves the speaker a moment after it is rendered.
+  get outputDelay() {
+    const { outputLatency, baseLatency } = this.context.rawContext ?? {}
+    return outputLatency || baseLatency || 0
+  }
+
+  // The score position being heard right now. The image, scanner and timeline follow this one.
+  audible(now = this.context.currentTime) {
+    if (this.startedAt == null) return this.position
+    const delay = this.context.isOffline ? 0 : this.outputDelay
+    return Math.max(this.heardFrom, this.position + (now - delay - this.startedAt) * this.speed)
+  }
+
   controlsFor(position) {
     return this.controlsAt ? this.controlsAt(position) : this.controls
   }
@@ -221,8 +234,7 @@ export class GeneratedAudioEngine {
     if (!this.scanAt || !this.sweep) return
     const t = now + LOOKAHEAD
     if (t < this.sweepHoldUntil) return // the sweep is flying back to the left; do not interrupt it
-    const latency = this.context.rawContext?.outputLatency ?? this.context.rawContext?.baseLatency ?? 0
-    const position = this.position + (t - this.startedAt + latency) * this.speed
+    const position = this.position + (t - this.startedAt) * this.speed
     const progress = this.scanAt(position)
     if (!Number.isFinite(progress)) return
     const target = sweepPan(progress)
@@ -246,6 +258,7 @@ export class GeneratedAudioEngine {
     this.sweepHoldUntil = 0
     this.apply(this.controlsFor(this.position))
     this.startedAt = this.context.currentTime + TRANSITION_FADE + 0.02
+    this.heardFrom = this.position
     this.updateOutput()
     if (this.position > 0) this.restoreSustain(this.startedAt)
     this.scheduleTick()
@@ -273,7 +286,7 @@ export class GeneratedAudioEngine {
   }
 
   pause() {
-    this.position = this.elapsed()
+    this.position = this.audible()
     this.resetBeat()
     this.startedAt = null
     this.updateOutput()
@@ -339,7 +352,7 @@ export class GeneratedAudioEngine {
     }
     this.sweepTo(now)
     // The audio output delay is subtracted so the buzz meets the sound instead of leading it.
-    this.haptics?.flush(now, this.context.rawContext?.outputLatency ?? this.context.rawContext?.baseLatency ?? 0)
+    this.haptics?.flush(now, this.outputDelay)
   }
 
   stop() {

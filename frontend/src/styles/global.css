@@ -180,6 +180,8 @@ h1,h2,h3,p,figure,dl,dd { margin: 0; }
 
 .exhibition { position: relative; isolation: isolate; overflow: clip; }
 .starfield { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.story-backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.story-backdrop canvas { position: sticky; top: 0; display: block; width: 100%; height: var(--screen); }
 .star-layer { position: sticky; top: 0; height: 0; }
 .star-dots { display: block; width: 1px; height: 1px; border-radius: 50%; }
 .star-dots-2 { animation: stars-twinkle 13s ease-in-out infinite alternate; }
@@ -326,6 +328,10 @@ h1,h2,h3,p,figure,dl,dd { margin: 0; }
 .waveform { display: block; width: 100%; height: 20px; }
 .sound-panel { display: grid; gap: var(--gap-md); justify-items: start; }
 .sound-status { font-size: var(--text-body); color: var(--ice); line-height: 1.5; }
+.sound-guide { display: grid; justify-items: center; gap: var(--gap-xs); text-align: center; }
+.sound-guide p { max-width: 62ch; min-height: 3em; line-height: 1.5; color: #c4ccd1; }
+@media (width < 768px) { .sound-guide p { min-height: 6em; } }
+.sound-guide strong { color: var(--text); font-weight: 600; }
 .quiet-button { color: var(--ice); border: 0; background: transparent; min-height: var(--hit-area); padding: 2px 0; font-size: var(--text-label); text-decoration: underline; text-underline-offset: 4px; }
 
 .timeline { display: grid; grid-template-columns: repeat(var(--timeline-small), minmax(0, 1fr)); gap: var(--gap-xs); margin-block-start: var(--gap-xs); }

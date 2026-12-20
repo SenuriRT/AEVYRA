@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/night-lights", "destination": "/index.html" },
+    { "source": "/geos-aerosols", "destination": "/index.html" },
+    { "source": "/dyamond-carbon-dioxide", "destination": "/index.html" }
+  ]
+}

@@ -20,7 +20,7 @@ export function useExclusiveSonification() {
   const [analyser, setAnalyser] = useState(null)
 
   const stop = useCallback(() => session.current?.cancel(), [])
-  const elapsed = useCallback(() => session.current?.engine?.elapsed() ?? 0, [])
+  const elapsed = useCallback(() => session.current?.engine?.audible() ?? 0, [])
 
   const setMuted = useCallback(value => {
     mutedRef.current = Boolean(value)
@@ -46,7 +46,7 @@ export function useExclusiveSonification() {
       speed: options.speed,
       cancel(reason) {
         if (session.current !== entry) return
-        const position = entry.engine?.elapsed()
+        const position = entry.engine?.audible()
         session.current = undefined
         if (activeSession === entry) activeSession = undefined
         entry.engine?.stop()

@@ -5,6 +5,7 @@ import { Footer, Navbar } from './components/Layout'
 import Hero from './components/Hero'
 import StoryTransition from './components/StoryTransition'
 import Starfield from './components/Starfield'
+import StoryBackdrop from './components/backdrops/StoryBackdrop'
 import Symphony from './components/explorer/Symphony'
 import Comparison from './components/Comparison'
 import Science from './components/Science'
@@ -89,11 +90,13 @@ export default function App() {
         }
 
         // Pointer motion remains on the parent star layers.
-        gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: scrub('.exhibition', 'top bottom', 'clamp(bottom top)') })
-          .to('.star-dots-0', { y: -40 }, 0)
-          .to('.star-dots-1', { y: -80 }, 0)
-          .to('.star-dots-2', { y: -140 }, 0)
-        gsap.from('.starfield', {
+        if (!story) {
+          gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: scrub('.exhibition', 'top bottom', 'clamp(bottom top)') })
+            .to('.star-dots-0', { y: -40 }, 0)
+            .to('.star-dots-1', { y: -80 }, 0)
+            .to('.star-dots-2', { y: -140 }, 0)
+        }
+        gsap.from(story ? '.story-backdrop' : '.starfield', {
           opacity: 0, ease: 'none',
           scrollTrigger: scrub(story ? '#experience' : '#earth-stories', 'top bottom', 'top center'),
         })
@@ -138,7 +141,7 @@ export default function App() {
       <Hero story={story} storyCount={earthStories.length} />
       {!story && <StoryTransition />}
       <div className="exhibition">
-        <Starfield />
+        {story ? <StoryBackdrop key={story.sonificationId} kind={story.sonificationId} /> : <Starfield />}
         {story ? <>
           <Symphony story={story} dataset={dataset} status={status} error={error} retry={retry} />
           {isNightLights && <Comparison dataset={dataset} status={status} labels={story.timeline} />}

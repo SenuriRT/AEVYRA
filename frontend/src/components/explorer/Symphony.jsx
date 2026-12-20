@@ -5,6 +5,8 @@ import { ExplorerTabs, ObservationTimeline, PlaybackControls, RegionSelector } f
 import ScientificReadout from './ScientificReadout'
 import SoundPanel from './SoundPanel'
 import { useTimeline } from '../../hooks/useTimeline'
+import { useSpokenGuide } from '../../hooks/useSpokenGuide'
+import { narrate } from '../../data/narration'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { getFeatureFrame } from '../../sonification/adapters/mlFeatures'
 import { getRegionView } from '../../data/regionView'
@@ -68,6 +70,8 @@ function SymphonyPlayer({ dataset, story }) {
     ? name + ' faces away from the camera in this frame (' + Math.round(100 * regionInfo.visibleFraction) + '% visible), so it has no regional values.'
     : undefined
   const regionNote = hiddenNote ?? (regionView?.approximate ? 'The globe rotates, so this window and its region edges are approximate.' : undefined)
+  const narration = hasFrames ? narrate(kind, timeline.step, region) : null
+  const guide = useSpokenGuide(narration?.spoken, timeline.playing)
   const stepLabel = hasFrames ? labels.format(timeline.step) : ''
   const mappings = useMemo(() => new Map(dataset.steps.map(step => [
     step, mapReferenceFrame(kind, getFeatureFrame(kind, step, region)),
@@ -144,6 +148,14 @@ function SymphonyPlayer({ dataset, story }) {
       <PlaybackControls timeline={{ ...timeline, select: selectStep, setSpeed: selectSpeed }} labels={labels}
         status={audio.status} onToggle={toggleTimeline} onStop={stopAudio}
         muted={audio.muted} hasAudio={Boolean(kind)} onMute={() => audio.setMuted(!audio.muted)} />
+      {narration && <div className="sound-guide">
+        <p role="status" aria-atomic="true" aria-live={guide.active ? 'off' : 'polite'}>
+          <strong>{regional ? name + ', ' : ''}{stepLabel}.</strong> {narration.caption}
+        </p>
+        {guide.supported && <button className="quiet-button" type="button" aria-pressed={guide.enabled} onClick={() => guide.setEnabled(!guide.enabled)}>
+          Spoken guide: {guide.enabled ? 'On' : 'Off'}
+        </button>}
+      </div>}
       {kind && <SoundPanel audio={audio} kind={kind} available={Boolean(frame)} availabilityExplained={Boolean(hiddenNote)} reduced={reduced} />}
     </div>
   </div>
@@ -177,7 +189,5 @@ function SymphonyPlayer({ dataset, story }) {
         <ScientificReadout story={story} record={record} name={name} stepLabel={stepLabel} description={dataset.description || dataset.title} />
       </div>
     </div>
-
-    {hasFrames && <p className="sr-only" role="status" aria-atomic="true">{timeline.playing ? '' : name + ', ' + stepLabel}</p>}
   </div>
 }

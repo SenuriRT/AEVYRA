@@ -13,8 +13,8 @@ export const soundLayers = {
   'night-lights': {
     ambient: { voices: ['strings', 'cello'], plain: "Warm pads that follow how much of the lit area is dim or medium, and how bright the picture is.", basis: 'data',
       drivers: 'strings level <- share of lit pixels in the middle brightness tier; cello level <- share in the dim tier; filter <- meanBrightness; pan <- centroidX' },
-    melodic: { voices: ['piano'], plain: "Soft piano that brightens, and rises or falls, as the lights grow or fade.", basis: 'data',
-      drivers: 'velocity <- meanBrightness and the balance of grewShare vs fadedShare; note choice <- that balance and changeVsPrev' },
+    melodic: { voices: ['piano'], plain: "Soft piano. Each phrase ends on a higher note when more of the picture is lit.", basis: 'data',
+      drivers: 'closing note <- litShare; velocity <- meanBrightness and the balance of grewShare vs fadedShare; middle note <- that balance and changeVsPrev' },
     rhythmic: { voices: ['pulse'], plain: "Gentle pulses that appear when the lights changed since the previous year.", basis: 'data',
       drivers: 'number and firmness of pulses <- changeVsPrev (none when the lights did not change)' },
     detail: { voices: ['sparkle'], plain: "Little sparkles for the brightest lights.", basis: 'data',
