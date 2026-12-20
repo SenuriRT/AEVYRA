@@ -33,10 +33,10 @@ The harmonic order is C for phrases 1–3, Am for 4–5, F for 6–8, G for 9–
 
 | Original feature | Meaning, normalization, and handling | Applied control and range |
 | --- | --- | --- |
-| `litShare` | Share classified as lit, `L = n(litShare)`. Unusable frames are silent. | Scene gain `0.92 + 0.12L` and sparkle count `1 + (L>.45) + (L>.86)` per phrase. The frame/region key rotates accent positions among slots 1, 3, and 5. |
+| `litShare` | Share classified as lit, `L = n(litShare)`. Unusable frames are silent. | Scene gain `0.76 + 0.32L`, closing piano note `round(3L)` steps up the chord (root, third, fifth, octave), and sparkle count `1 + (L>.45) + (L>.86)` per phrase. The frame/region key rotates accent positions among slots 1, 3, and 5. |
 | `meanBrightness` | Normalized rendered light brightness, `B = n(meanBrightness)`, fallback 0.5 | `F = 1500(3400/1500)^B` Hz. Sparkle multiplier `0.85 + 0.55B`. |
 | `tierShares` | Relative image coverage by tier. `dim = clamp(tierShares[1]/litShare)`, `middle = clamp(tierShares[2]/litShare)` or 0 if litShare is zero. `T = n(tierShares[3])`. | Cello trim 0.76–1.24, strings trim 0.70–1.30, and sparkle base velocity `0.011 + 0.012T + 0.005G`. |
-| `grewShare`, `fadedShare`, `changeVsPrev` | Image classification changes, `G = n(grew)`, `D = n(faded)`, `M = n(changeVsPrev)`, each 0 when missing. `S = sign(grew − faded)M`, or 0 if either share is absent. | Piano base velocity `0.102 + 0.024B + 0.012S − 0.008D` within 0.082–0.138. Sparkle base also multiplies by `(0.85 + 0.55B)(1 + 0.12S − 0.21D)`. Piano has two or three hits. Movement above .48 admits a middle hit in odd phrases. The middle hit picks fifth for `S < -.32`, upper chord tone for `M > .57`, otherwise third. The final hit rises to the octave above `S > .44`. |
+| `grewShare`, `fadedShare`, `changeVsPrev` | Image classification changes, `G = n(grew)`, `D = n(faded)`, `M = n(changeVsPrev)`, each 0 when missing. `S = sign(grew − faded)M`, or 0 if either share is absent. | Piano base velocity `0.102 + 0.024B + 0.012S − 0.008D` within 0.082–0.138. Sparkle base also multiplies by `(0.85 + 0.55B)(1 + 0.12S − 0.21D)`. Piano has two or three hits. Movement above .48 admits a middle hit in odd phrases. The middle hit picks fifth for `S < -.32`, upper chord tone for `M > .57`, otherwise third. The final hit follows `litShare`. |
 | `centroidX`, `strips` | Global lit centroid or lit strip moment for region, brightest-tier strip moment for accents | Overall `P = .22(center(x) or strip(1,2,3))`. Cello uses half. Sparkle pan `trim(P + .24 strip(3), −.35, .35)`. |
 
 The rumble is an arrangement choice. It conveys distance, with no scientific interpretation as thunder.
@@ -57,8 +57,8 @@ The verified group order is background, sulfate, smoke, seaSalt, dust. K-means c
 
 | Source features | Meaning and normalization | Applied control and range |
 | --- | --- | --- |
-| `aerosolShare`, `meanBrightness` | Fraction assigned an aerosol color, rendered brightness `B = n(brightness)`, fallback 0.5 | Scene gain `.85 + .18 n(aerosolShare)`. Cutoff `F = 1400 × 2^B` Hz. |
-| `groupShares`, `groupShareDeltaVsPrev` | Image group fractions normalized to `S, M, A, D` for sulfate/smoke/salt/dust. Signed change `d(g) = trim(delta(g)/.04, −1, 1)` defaults to 0. | Breath `.009 + .013S + .008A` (0.009–0.030). Sulfate gain `(.67 + .57S)(1+.10d(sulfate))` (0.603–1.364). Smoke gain `(.55 + .66M)(1+.16d(smoke))` (0.462–1.404). Dust velocity `(.020 + .018D)(1+.17d(dust))` (0.0166–0.0445). Salt chance `clamp(.20 + .62A + .12d(seaSalt))` (0.08–0.94). |
+| `aerosolShare`, `meanBrightness` | Fraction assigned an aerosol color, rendered brightness `B = n(brightness)`, fallback 0.5 | Scene gain `.72 + .34 n(aerosolShare)`. Cutoff `F = 1400 × 2^B` Hz. |
+| `groupShares`, `groupShareDeltaVsPrev` | Image group fractions normalized to `S, M, A, D` for sulfate/smoke/salt/dust. Signed change `d(g) = trim(delta(g)/.04, −1, 1)` defaults to 0. | Breath `.009 + .013S + .008A` (0.009–0.030). Sulfate gain `(.42 + .90S)(1+.10d(sulfate))` (0.378–1.452). Smoke gain `(.34 + .96M)(1+.16d(smoke))` (0.286–1.508). Dust velocity `(.020 + .018D)(1+.17d(dust))` (0.0166–0.0445). Salt chance `clamp(.20 + .62A + .12d(seaSalt))` (0.08–0.94). |
 | `changeVsPrev` | Overall visual difference, `V = n(changeVsPrev)` or 0 when missing | The dust low-pass follows `640 + 340D + 190V` Hz (640–1170 Hz). A second dust accent enters above `.60D + .40V > .50`. The flute's alternate note rises above `V > .55`. Eligible salt accents move earlier above `V > .64`. A deterministic draw from the frame/region key and phrase selects whether the salt accent plays. |
 | `groupCentroidX`, `strips` | Image x for a group or local strip moment when missing | `trim(.45 center_or_strip + .12 strip, −.45, .45)` per group. Flute uses 45% of sulfate pan. |
 
@@ -75,7 +75,7 @@ The D natural minor voicings hold for three phrases or 6.75 seconds each. The 0.
 
 | Source features | Meaning and normalization | Applied control and range |
 | --- | --- | --- |
-| `groupShares[hot]` | Coverage of the rendered hot-color class, `H = clamp(hotShare/.06)`. Hot index resolved from validated groups. | `F = 650 + 950H` Hz, pad gain `.12 + .05H`, pulse coefficient `G = .02 + .10H`. |
+| `groupShares[hot]` | Coverage of the rendered hot-color class, `H = clamp(hotShare/.06)`. Hot index resolved from validated groups. | Scene gain `.80 + .30H`, `F = 650 + 950H` Hz, pad gain `.12 + .05H`, pulse coefficient `G = .02 + .10H`. |
 | `groupShareDeltaVsPrev[hot]` | Image color change magnitude, `P = clamp(abs(delta)/.04)`, missing 0 | Cello response chooses upper chord note above `.66`. Mapped cello velocity 0.095–0.123. Piano velocity `.064 + .30GP` (0.064–0.100). Additional quiet piano root above `.73` at `.036 + .24GP`. |
 | `meanBrightness`, `groupCentroidX[hot]`, `strips` | Rendered image brightness `B = clamp(brightness)`, fallback .5. Position `X = center(centroid) or strip(hot)`. | String low-pass `J = 520(1450/520)^B` Hz. Strings pan `trim(.3X, −.25, .25)`, cello uses 70% of that. Piano pan `trim(.16X + .20 strip(hot), −.28, .28)`. |
 
@@ -87,7 +87,15 @@ Pitched layers use bounded pools of individual `Tone.Synth` or `Tone.FMSynth` vo
 
 Each reverb uses a seeded, low-passed noise impulse with 29 ms of predelay and a cubic falloff. Night Lights, Aerosols, and CO₂ use tail lengths of 1.85 s, 1.90 s, and 2.55 s and send gains of 0.16, 0.25, and 0.25. Their output trims are 3.0, 2.55, and 1.45. Reference Tone is a 146.83 Hz sine at 0.10 output gain through the same limiter.
 
-Gain, filter, and pan ramp over 290 ms. Output start, mute, and stop use a 42 ms gain ramp. A missing observation also fades the output gate over 42 ms so old reverb cannot carry into the silent observation. Pause and seek cancel future voice attacks and fade active voice gates over 42 ms. Disposal waits for that fade on the audio clock. The scheduler ticks every 16 ms with 80 ms of lookahead and an 82 ms authored pickup. Frames, images, scanner and notes use the same logical boundaries. Held sounds re-enter with their attack envelope after a seek or resume. A live speed change re-anchors musical time immediately. Already queued notes and active envelope tails finish on their original schedule. See [the playback overview](SONIFICATION_MAPPING.md).
+Gain, filter, and pan ramp over 290 ms. Output start, mute, and stop use a 42 ms gain ramp. A missing observation also fades the output gate over 42 ms so old reverb cannot carry into the silent observation. Pause and seek cancel future voice attacks and fade active voice gates over 42 ms. Disposal waits for that fade on the audio clock. The audio context requests a 250 ms buffer to prevent dropouts on busy laptops. Visuals follow the audible position, which subtracts the reported output delay. The scheduler ticks every 16 ms with 80 ms of lookahead and an 82 ms authored pickup. Frames, images, scanner and notes use the same logical boundaries. Held sounds re-enter with their attack envelope after a seek or resume. A live speed change re-anchors musical time immediately. Already queued notes and active envelope tails finish on their original schedule. See [the playback overview](SONIFICATION_MAPPING.md).
+
+### Prepared playback
+
+Creating every note during playback cost too much on a busy laptop: 12 s of music took 6 to 14 s to generate, so it crackled. Every story is now calculated from the same data before it plays. [score.js](../frontend/src/sonification/playback/score.js) writes the notes and controls down as plain data, a background worker turns them into samples with [render.js](../frontend/src/sonification/audio/render.js), and [PreparedAudioEngine.js](../frontend/src/sonification/audio/PreparedAudioEngine.js) plays the result. Instrument settings are shared with the live engine in [patches.js](../frontend/src/sonification/audio/patches.js).
+
+Samples are calculated at 48 kHz on every device. Compared with the live engine rendered offline in Chrome, each instrument matches within 0.1 dB overall, except the sulfate layer, which is 0.7 dB quieter on the left. A new speed, region or layer choice prepares a new piece while the current one keeps playing, then the two crossfade over 42 ms. If preparation fails, the live engine plays instead.
+
+The rhythmic pulse swells in over 35 ms (it was 6 to 10 ms, which sounded like a knock on small speakers), and the stereo sweep returns to the left over 300 ms. With the spoken guide on, the music fades out over 300 ms at the end of each observation and waits until the description has been spoken.
 
 ## Artifact diagnosis
 

@@ -4,7 +4,10 @@ import { EarthFrame } from './EarthFrame'
 import { ExplorerTabs, ObservationTimeline, PlaybackControls, RegionSelector } from './ExplorerControls'
 import ScientificReadout from './ScientificReadout'
 import SoundPanel from './SoundPanel'
+import SoundLesson from './SoundLesson'
 import { useTimeline } from '../../hooks/useTimeline'
+import { useSpokenGuide } from '../../hooks/useSpokenGuide'
+import { narrate } from '../../data/narration'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { getFeatureFrame } from '../../sonification/adapters/mlFeatures'
 import { getRegionView } from '../../data/regionView'
@@ -68,6 +71,8 @@ function SymphonyPlayer({ dataset, story }) {
     ? name + ' faces away from the camera in this frame (' + Math.round(100 * regionInfo.visibleFraction) + '% visible), so it has no regional values.'
     : undefined
   const regionNote = hiddenNote ?? (regionView?.approximate ? 'The globe rotates, so this window and its region edges are approximate.' : undefined)
+  const narration = hasFrames ? narrate(kind, timeline.step, region) : null
+  const guide = useSpokenGuide()
   const stepLabel = hasFrames ? labels.format(timeline.step) : ''
   const mappings = useMemo(() => new Map(dataset.steps.map(step => [
     step, mapReferenceFrame(kind, getFeatureFrame(kind, step, region)),
@@ -79,6 +84,16 @@ function SymphonyPlayer({ dataset, story }) {
   // The sound travels left to right with the scanner line, which uses this same progress.
   const scanAt = useCallback(position => schedule.at(position).progress, [schedule])
 
+  // With the spoken guide on, the music waits after each observation while it is described.
+  const { isOn: guideOn, say } = guide
+  const currentRegion = useRef(region)
+  useLayoutEffect(() => { currentRegion.current = region }, [region])
+  const holdAfter = useCallback(position => guideOn() ? schedule.endOf(position) : null, [guideOn, schedule])
+  const describeHeard = useCallback(position => {
+    const heard = narrate(kind, schedule.at(position).step, currentRegion.current)
+    return heard && say(heard.spoken)
+  }, [kind, schedule, say])
+
   const nextImage = dataset.getRecord(timeline.next, region)?.image ?? dataset.getRecord(timeline.next)?.image
   useEffect(() => {
     if (!nextImage) return
@@ -86,9 +101,26 @@ function SymphonyPlayer({ dataset, story }) {
     image.src = nextImage.src
   }, [nextImage])
 
+  // Once the player is on screen, the first seconds of music are prepared so Play answers quickly.
+  const panel = useRef(null)
+  const [onScreen, setOnScreen] = useState(false)
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { rootMargin: '300px' })
+    observer.observe(panel.current)
+    return () => observer.disconnect()
+  }, [])
+  const { prepare, status } = audio
+  const { offset, speed } = timeline
+  useEffect(() => {
+    if (!onScreen || !kind || status !== 'idle') return
+    const timer = setTimeout(() => prepare('changing', kind, { controlsAt, scanAt, offset, duration: schedule.duration, speed }), 400)
+    return () => clearTimeout(timer)
+  }, [onScreen, kind, status, prepare, controlsAt, scanAt, offset, schedule, speed, mappings, audio.mutedLayers])
+
   async function toggleTimeline() {
     if (timeline.playing) {
       audio.pause()
+      guide.stop()
       timeline.pause(audio.elapsed())
       return
     }
@@ -100,7 +132,11 @@ function SymphonyPlayer({ dataset, story }) {
     const started = audio.status === 'paused' ? audio.resume() : await audio.start(
       'changing', frame, kind, {
         controlsAt, scanAt, offset: timeline.offset, duration: schedule.duration, speed: timeline.speed,
-        onEnd: timeline.finish, onInterrupt: timeline.pause,
+        holdAfter, onHold: describeHeard, onEnd: timeline.finish,
+        onInterrupt(position) {
+          guide.stop()
+          timeline.pause(position)
+        },
       },
     )
     if (started) timeline.play(audio.elapsed)
@@ -109,11 +145,13 @@ function SymphonyPlayer({ dataset, story }) {
   function stopAudio() {
     timeline.pause(timeline.playing ? audio.elapsed() : undefined)
     audio.stop()
+    guide.stop()
   }
 
   function selectStep(step) {
     const offset = schedule.offsetOf(step)
     if (offset == null) return
+    guide.stop()
     if (timeline.playing || audio.status === 'paused') audio.seek(offset)
     else audio.stop()
     timeline.update(offset)
@@ -144,11 +182,20 @@ function SymphonyPlayer({ dataset, story }) {
       <PlaybackControls timeline={{ ...timeline, select: selectStep, setSpeed: selectSpeed }} labels={labels}
         status={audio.status} onToggle={toggleTimeline} onStop={stopAudio}
         muted={audio.muted} hasAudio={Boolean(kind)} onMute={() => audio.setMuted(!audio.muted)} />
+      {narration && <div className="sound-guide">
+        <p role="status" aria-atomic="true" aria-live={guide.enabled && timeline.playing ? 'off' : 'polite'}>
+          <strong>{regional ? name + ', ' : ''}{stepLabel}.</strong> {narration.caption}
+        </p>
+        {guide.supported && <button className="quiet-button" type="button" aria-pressed={guide.enabled} onClick={() => guide.setEnabled(!guide.enabled)}>
+          Spoken guide: {guide.enabled ? 'On' : 'Off'}
+        </button>}
+      </div>}
       {kind && <SoundPanel audio={audio} kind={kind} available={Boolean(frame)} availabilityExplained={Boolean(hiddenNote)} reduced={reduced} />}
     </div>
   </div>
 
-  return <div className="angular-panel angular-glass glass-sweep">
+  return <div className="angular-panel angular-glass glass-sweep" ref={panel}>
+    {kind && <SoundLesson kind={kind} labels={labels} />}
     <div className="explorer-top">
       <ExplorerTabs mode={mode} onChange={selectMode} regionalAvailable={dataset.regions.length > 0}
         globalLabel={kind ? 'Listen to Earth' : hasFrames ? 'Global View' : 'Preview'} />
@@ -177,7 +224,5 @@ function SymphonyPlayer({ dataset, story }) {
         <ScientificReadout story={story} record={record} name={name} stepLabel={stepLabel} description={dataset.description || dataset.title} />
       </div>
     </div>
-
-    {hasFrames && <p className="sr-only" role="status" aria-atomic="true">{timeline.playing ? '' : name + ', ' + stepLabel}</p>}
   </div>
 }

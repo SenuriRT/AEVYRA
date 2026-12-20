@@ -50,7 +50,8 @@ function mapNightLights(frame) {
   const middle = f.litShare > 0 ? clamp(f.tierShares[2] / f.litShare) : 0
   const pan = 0.22 * (centered(f.centroidX) ?? stripPosition(f.strips, [1, 2, 3]) ?? 0)
   return {
-    gain: 0.92 + 0.12 * lit, pan, movement, direction,
+    gain: 0.76 + 0.32 * lit, pan, movement, direction,
+    lift: Math.round(3 * lit), // how high each phrase ends: more light, higher closing note
     pulseCount: Math.round(3 * movement), pulseLevel: movement, // rhythmic layer: how much the lights changed since the previous year
     filterHz: 1500 * (3400 / 1500) ** brightness,
     padGain: 0.7 + 0.6 * middle,
@@ -83,12 +84,12 @@ function mapAerosols(frame) {
   }
   const movement = scale('visualChange', f.changeVsPrev) ?? 0
   return {
-    gain: 0.85 + 0.18 * scale('coverage', f.aerosolShare), movement,
+    gain: 0.72 + 0.34 * scale('coverage', f.aerosolShare), movement,
     pulseCount: Math.round(3 * movement), pulseLevel: movement, // rhythmic layer: how much the picture changed since the previous observation
     filterHz: 1400 * (2800 / 1400) ** brightness,
     breathGain: 0.009 + 0.013 * s + 0.008 * a,
-    sulfateGain: (0.67 + 0.57 * s) * (1 + 0.1 * delta(sulfate)),
-    smokeGain: (0.55 + 0.66 * m) * (1 + 0.16 * delta(smoke)),
+    sulfateGain: (0.42 + 0.90 * s) * (1 + 0.1 * delta(sulfate)),
+    smokeGain: (0.34 + 0.96 * m) * (1 + 0.16 * delta(smoke)),
     windGain: (0.020 + 0.018 * d) * (1 + 0.17 * delta(dust)),
     dustHz: 640 + 340 * d + 190 * movement,
     dustCount: 1 + Number(0.6 * d + 0.4 * movement > 0.5),
@@ -105,7 +106,7 @@ function mapCo2(frame) {
   const x = centered(f.groupCentroidX?.[hot]) ?? strips ?? 0
   const brightness = Number.isFinite(f.meanBrightness) ? clamp(f.meanBrightness) : 0.5
   return {
-    gain: 1, activity,
+    gain: 0.80 + 0.30 * activity, activity,
     pan: clamp(x * 0.3, -0.25, 0.25),
     pianoPan: clamp(x * 0.16 + (strips ?? 0) * 0.20, -0.28, 0.28),
     filterHz: 650 + 950 * activity,
@@ -174,7 +175,7 @@ export function eventsAtBeat(kind, c, beat) {
     if (slot === 2 && (phrase % 2 === 0 || c.movement > 0.48)) {
       add('piano', [c.direction < -0.32 ? fifth : c.movement > 0.57 ? upper : third], 0.46, c.pianoVelocity * dynamic * 0.8)
     }
-    if (slot === 4) add('piano', [c.direction > 0.44 ? octave : upper], 0.58, c.pianoVelocity * dynamic * 0.83)
+    if (slot === 4) add('piano', [[root, third, upper, octave][c.lift]], 0.58, c.pianoVelocity * dynamic * 0.83)
     const sparkleSlot = [1, 3, 5].indexOf(slot)
     if (sparkleSlot >= 0 && (sparkleSlot + variant) % 3 < c.sparkleCount) {
       add('sparkle', [[upper, octave, third + 12][(variant + sparkleSlot) % 3] + 12], 0.19, c.sparkleGain * dynamic ** 2)

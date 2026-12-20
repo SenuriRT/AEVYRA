@@ -10,7 +10,7 @@ export default function EarthStories({ currentStory }) {
       <div><h2 id={id + '-title'}>{currentStory ? 'Explore Another Earth Story' : 'Choose an Earth Story'}</h2></div>
     </div>
     <ul className="process">
-      {stories.map(({ path, title, headline, subtitle, cover }) => {
+      {stories.map(({ path, title, headline, summary, cover }) => {
         const titleId = path.slice(1) + '-title'
         return <li key={path}>
           <a className="angular-glass process-card group block h-full" href={path} aria-labelledby={titleId + '-dataset ' + titleId} aria-describedby={titleId + '-description'}>
@@ -26,7 +26,7 @@ export default function EarthStories({ currentStory }) {
               </div>
               <ArrowUpRight className="shrink-0 text-[var(--ice)]" size={16} aria-hidden="true" />
             </div>
-            <p id={titleId + '-description'}>{subtitle}</p>
+            <p id={titleId + '-description'}>{summary}</p>
           </a>
         </li>
       })}
