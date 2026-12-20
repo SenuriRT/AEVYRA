@@ -10,7 +10,7 @@ import Symphony from './components/explorer/Symphony'
 import Comparison from './components/Comparison'
 import Science from './components/Science'
 import EarthStories from './components/EarthStories'
-import { earthStories, nightLights } from './data/earthStories'
+import { earthStories, listenPath, nightLights } from './data/earthStories'
 import { useReducedMotion } from './hooks/useReducedMotion'
 import { useEarthDataset } from './hooks/useEarthDataset'
 
@@ -62,7 +62,6 @@ export default function App() {
           })
             .from('.story-heading', { opacity: 0, ...(desktop ? {} : { y: 12 }) })
             .from('.story-copy', { opacity: 0, ...(desktop ? {} : { y: 6 }) }, '-=0.28')
-            .from('.story-closing', { opacity: 0 }, '-=0.27')
         }
 
         gsap.utils.toArray('.process').forEach(grid => {
@@ -77,7 +76,8 @@ export default function App() {
           trigger, start, end, scrub: 0.6, invalidateOnRefresh: true,
         })
         const hero = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: scrub('.hero', 'top top', 'bottom top') })
-        hero.to('.hero-glow', { y: -20 }, 0)
+        // On the landing page this layer darkens the whole video, so it must stay put or the bottom edge shows through.
+        if (story) hero.to('.hero-glow', { y: -20 }, 0)
         if (story) {
           const artwork = main.current.querySelector('.hero-story-art img')
           if (artwork) hero.fromTo(artwork, { y: 0, scale: 1.05 }, {
@@ -136,8 +136,9 @@ export default function App() {
 
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
+    <a className="skip-link" href={listenPath(story)}>Listen mode: explore without looking</a>
     <Navbar story={story} />
-    <main id="main" ref={main} tabIndex={-1}>
+    <main id="main" className={story ? undefined : 'landing'} ref={main} tabIndex={-1}>
       <Hero story={story} storyCount={earthStories.length} />
       {!story && <StoryTransition />}
       <div className="exhibition">

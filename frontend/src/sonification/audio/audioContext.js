@@ -17,3 +17,9 @@ export function configureAudioContext() {
     // Keep Tone's default context; the sound still plays, only with the small buffer.
   }
 }
+
+// Must be called directly from a tap or key press; browsers keep audio locked until then.
+export function unlockPlayback() {
+  configureAudioContext()
+  return Tone.start()
+}

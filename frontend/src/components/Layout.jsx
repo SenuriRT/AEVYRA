@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { ArrowUp, ArrowUpRight, Menu, X } from 'lucide-react'
 import { project } from '../data/project'
-import { aerosols, carbonDioxide, nightLights } from '../data/earthStories'
+import { aerosols, carbonDioxide, listenPath, nightLights } from '../data/earthStories'
 
 const storyLinks = [
   [nightLights, 'Night Lights'],
@@ -32,6 +32,8 @@ export function Navbar({ story }) {
         {storyLinks.map(([item, label]) =>
           <a key={item.path} href={item.path} aria-current={story === item ? 'page' : undefined} onClick={() => setOpen(false)}>{label}</a>,
         )}
+        <a href={listenPath(story)} onClick={() => setOpen(false)}>Listen mode</a>
+        <a href="/#science" onClick={() => setOpen(false)}>How it works</a>
         <a className="mobile-source" href={project.challengeUrl}>Space Apps Challenge <ArrowUpRight size={13} aria-hidden="true" /></a>
       </nav>
       <a className="nav-source" href={project.challengeUrl}>Space Apps Challenge <ArrowUpRight size={13} aria-hidden="true" /></a>

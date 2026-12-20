@@ -84,7 +84,7 @@ function mapAerosols(frame) {
   }
   const movement = scale('visualChange', f.changeVsPrev) ?? 0
   return {
-    gain: 0.85 + 0.18 * scale('coverage', f.aerosolShare), movement,
+    gain: 0.72 + 0.34 * scale('coverage', f.aerosolShare), movement,
     pulseCount: Math.round(3 * movement), pulseLevel: movement, // rhythmic layer: how much the picture changed since the previous observation
     filterHz: 1400 * (2800 / 1400) ** brightness,
     breathGain: 0.009 + 0.013 * s + 0.008 * a,

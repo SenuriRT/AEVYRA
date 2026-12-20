@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { start as unlockAudio } from 'tone'
 import { GeneratedAudioEngine } from '../audio/GeneratedAudioEngine.js'
+import { isPrepared, PreparedAudioEngine, warmUp } from '../audio/PreparedAudioEngine.js'
 import { configureAudioContext } from '../audio/audioContext.js'
 import { hapticPlayer } from '../haptics/HapticPlayer.js'
 import { mapReferenceFrame } from '../mappings/referenceProfiles.js'
@@ -8,6 +9,8 @@ import { soundLayers } from '../mappings/soundLayers.js'
 
 // The explorer and comparison have independent controls and share one audio owner.
 let activeSession
+
+const voicesOf = (kind, layers) => [...layers].flatMap(layer => soundLayers[kind]?.[layer]?.voices ?? [])
 
 export function useExclusiveSonification() {
   const session = useRef()
@@ -67,24 +70,40 @@ export function useExclusiveSonification() {
       configureAudioContext()
       await unlockAudio()
       if (session.current !== entry) return false
-      entry.engine = new GeneratedAudioEngine(kind, mode, {
+      const controls = mode === 'changing' ? mapReferenceFrame(kind, frame) : undefined
+      const engineOptions = {
         duration: options.duration,
         offset: options.offset,
         speed: entry.speed,
         controlsAt: options.controlsAt,
         scanAt: options.scanAt,
         haptics: hapticPlayer,
+        holdAfter: options.holdAfter,
+        onHold: options.onHold,
         onEnd() {
           entry.cancel()
           options.onEnd?.()
         },
         onError: fail,
-      })
-      if (mode === 'changing') entry.engine.apply(mapReferenceFrame(kind, frame))
-      entry.engine.setMuted(mutedRef.current)
-      for (const layer of layersRef.current) {
-        for (const voice of soundLayers[kind]?.[layer]?.voices ?? []) entry.engine.setVoiceMuted(voice, true)
       }
+      if (isPrepared(mode)) {
+        const engine = await PreparedAudioEngine.create(kind, { ...engineOptions, controls, mutedVoices: voicesOf(kind, layersRef.current) })
+          .catch(cause => { console.warn('Could not prepare the music; playing it live instead.', cause) })
+        if (session.current !== entry) {
+          engine?.stop()
+          return false
+        }
+        entry.engine = engine
+        // Choices made while the music was being prepared.
+        if (engine && entry.speed) engine.setSpeed(entry.speed)
+      }
+      if (!entry.engine) {
+        entry.engine = new GeneratedAudioEngine(kind, mode, engineOptions)
+        if (controls) entry.engine.apply(controls)
+      }
+      entry.engine.setMuted(mutedRef.current)
+      const off = voicesOf(kind, layersRef.current)
+      for (const voice of voicesOf(kind, Object.keys(soundLayers[kind] ?? {}))) entry.engine.setVoiceMuted(voice, off.includes(voice))
       entry.engine.resume()
       setAnalyser(entry.engine.analyser)
       setStatus('playing')
@@ -94,6 +113,13 @@ export function useExclusiveSonification() {
       return false
     }
   }, [stop])
+
+  // Gets the beginning ready before Play is pressed. Only a head start, so a failure here is ignored.
+  const prepare = useCallback((mode, kind, options) => {
+    if (!isPrepared(mode)) return
+    configureAudioContext()
+    warmUp(kind, { ...options, mutedVoices: voicesOf(kind, layersRef.current) }).catch(() => {})
+  }, [])
 
   const pause = useCallback(() => {
     session.current?.engine?.pause()
@@ -119,7 +145,7 @@ export function useExclusiveSonification() {
   useEffect(() => () => session.current?.cancel('unmount'), [])
 
   return {
-    start, stop, pause, resume, elapsed, seek, setSpeed, status,
+    prepare, start, stop, pause, resume, elapsed, seek, setSpeed, status,
     playing: status === 'playing', muted, setMuted, error, analyser, mutedLayers, toggleLayer,
   }
 }

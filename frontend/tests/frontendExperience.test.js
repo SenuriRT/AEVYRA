@@ -43,7 +43,7 @@ test('narration matches the data for every observation and region', () => {
       }
     }
   }
-  assert.match(narrate('night-lights', 2023).spoken, /^2023\. Lights: the most of any year\.$/)
+  assert.match(narrate('night-lights', 2023).spoken, /^In 2023, the lights covered more of the picture than in any other year\.$/)
   assert.match(narrate('night-lights', 2012).caption, /the least of any year/)
   assert.match(narrate('night-lights', 2020).caption, /less than the year before/)
   assert.equal(narrate('night-lights', 1999), null)

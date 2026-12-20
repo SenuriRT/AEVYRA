@@ -3,6 +3,7 @@ import { ArrowDown, Headphones, MoveDown } from 'lucide-react'
 import gsap from 'gsap'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { project } from '../data/project'
+import { listenPath } from '../data/earthStories'
 
 // Seconds the AEVYRA intro screen stays after the page is ready, before it fades out (it was 0.52). Change this to tune it.
 const INTRO_HOLD = 2.0
@@ -151,6 +152,7 @@ export default function Hero({ story, storyCount }) {
         {story ? <p className="hero-tagline">{story.subtitle}</p> : <h2 className="hero-tagline">Hear the Earth.<br /> Feel the Change.</h2>}
         <p className="hero-intro">{story?.description ?? 'Earth is constantly changing. What if we could hear its story?'}</p>
         <a className="primary-button" href={story ? '#experience' : '#earth-stories'}>{story?.cta ?? 'Choose an Earth Story'} <ArrowDown size={16} aria-hidden="true" /></a>
+        <a className="hero-listen" href={listenPath(story)}>Listen mode: explore without looking</a>
       </div>
       {!story && <div className="hero-bottom">
         <a href="#story" className="scroll-cue"><MoveDown size={16} aria-hidden="true" /> <span>Scroll to explore</span></a>

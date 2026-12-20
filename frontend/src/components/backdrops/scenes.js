@@ -24,76 +24,45 @@ function softDot(size, rgb) {
   return canvas
 }
 
-// The World After Dark: towns seen from orbit, joined by faint roads, lighting up while you scroll.
+// A few small, steady towns near the sides, clear of the headings and the player. They come on slowly while scrolling
+// and never twinkle, so NASA's picture stays the brightest thing on the page.
 export function cityLights({ width, height, compact }) {
   const random = createRandom(2012)
   const bell = () => (random() + random() + random() - 1.5) / 1.5
-  const columns = compact ? 3 : 6
-  const rows = 4
+  const rows = compact ? 3 : 5
   const reach = Math.min(width, height)
-  const towns = Array.from({ length: columns * rows }, (_, i) => ({
-    x: width * ((i % columns) + 0.5 + 0.8 * (random() - 0.5)) / columns,
-    y: height * (Math.floor(i / columns) + 0.5 + 0.8 * (random() - 0.5)) / rows,
-    size: 0.35 + 0.65 * random() ** 2,
-    wakes: 0.62 * random(),
-  }))
-  const lights = []
-  const roads = []
-  const addLight = (x, y, wakes, strength) => lights.push({
-    x, y, wakes, strength, size: random() < 0.12 ? 2 : 1.2, phase: TAU * random(),
-    color: random() < 0.72 ? '255,196,120' : '255,232,200',
+  const towns = Array.from({ length: 2 * rows }, (_, i) => {
+    const inset = 0.02 + 0.18 * random()
+    return {
+      x: width * (i % 2 ? 1 - inset : inset),
+      y: height * (Math.floor(i / 2) + 0.5 + 0.7 * (random() - 0.5)) / rows,
+      size: 0.35 + 0.5 * random(),
+      wakes: 0.5 * random(),
+    }
   })
-
-  for (const town of towns) {
-    const count = Math.round((compact ? 20 : 44) * town.size)
-    for (let i = 0; i < count; i++) {
-      const spread = reach * 0.13 * town.size
-      const x = bell() * spread
-      const y = bell() * spread
-      addLight(town.x + x, town.y + y, town.wakes + 0.12 * random(), 1 - 0.6 * clamp(Math.hypot(x, y) / spread))
+  const lights = towns.flatMap(town => Array.from({ length: Math.round((compact ? 14 : 28) * town.size) }, () => {
+    const spread = reach * 0.12 * town.size
+    const x = bell() * spread
+    const y = bell() * spread
+    return {
+      x: town.x + x, y: town.y + y, wakes: town.wakes + 0.1 * random(),
+      strength: 0.42 * (1 - 0.6 * clamp(Math.hypot(x, y) / spread)),
+      color: random() < 0.6 ? '255,206,146' : '255,234,208',
     }
-    const neighbours = towns.filter(other => other !== town)
-      .sort((a, b) => Math.hypot(a.x - town.x, a.y - town.y) - Math.hypot(b.x - town.x, b.y - town.y)).slice(0, 2)
-    for (const other of neighbours) {
-      if (roads.some(road => road.from === other && road.to === town)) continue
-      const road = {
-        from: town, to: other, wakes: Math.max(town.wakes, other.wakes),
-        bendX: (town.x + other.x) / 2 + 60 * (random() - 0.5), bendY: (town.y + other.y) / 2 + 60 * (random() - 0.5),
-      }
-      roads.push(road)
-      const steps = Math.round(Math.hypot(other.x - town.x, other.y - town.y) / 26)
-      for (let i = 1; i < steps; i++) {
-        const t = i / steps
-        const bend = 2 * t * (1 - t)
-        addLight((1 - t) ** 2 * town.x + bend * road.bendX + t * t * other.x,
-          (1 - t) ** 2 * town.y + bend * road.bendY + t * t * other.y, road.wakes + 0.1 * t, 0.34)
-      }
-    }
-  }
-  const glow = softDot(128, '255,176,92')
+  }))
+  const glow = softDot(128, '255,190,120')
 
   return (context, seconds, progress) => {
-    const lit = wakes => clamp((progress + 0.24 - wakes) / 0.09)
-    context.lineWidth = 1
-    for (const road of roads) {
-      context.strokeStyle = `rgba(255,190,120,${0.07 * lit(road.wakes)})`
-      context.beginPath()
-      context.moveTo(road.from.x, road.from.y)
-      context.quadraticCurveTo(road.bendX, road.bendY, road.to.x, road.to.y)
-      context.stroke()
-    }
+    const lit = wakes => clamp((progress + 0.2 - wakes) / 0.25)
     for (const town of towns) {
-      const radius = reach * 0.2 * town.size
-      context.globalAlpha = 0.13 * lit(town.wakes)
+      const radius = reach * 0.15 * town.size
+      context.globalAlpha = 0.035 * lit(town.wakes)
       context.drawImage(glow, town.x - radius, town.y - radius, 2 * radius, 2 * radius)
     }
     context.globalAlpha = 1
     for (const light of lights) {
-      const on = lit(light.wakes)
-      if (!on) continue
-      const shimmer = 0.88 + 0.12 * Math.sin(seconds * 0.9 + light.phase)
-      context.fillStyle = `rgba(${light.color},${0.78 * on * light.strength * shimmer})`
-      context.fillRect(light.x, light.y, light.size, light.size)
+      context.fillStyle = `rgba(${light.color},${light.strength * lit(light.wakes)})`
+      context.fillRect(light.x, light.y, 1.2, 1.2)
     }
   }
 }
