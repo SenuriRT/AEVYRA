@@ -46,6 +46,18 @@ export default function App() {
           opacity: 0, ease: 'none',
           scrollTrigger: { trigger: '#story', start: 'top 88%', end: 'top 28%', scrub: true },
         })
+        // The other sections darken the same way, but only once their end has passed the middle of the screen,
+        // so nothing dims while it is still being read. The last one stays lit.
+        gsap.utils.toArray('#story, #earth-stories, #science').forEach(section => {
+          gsap.to(section, {
+            opacity: 0, ease: 'none',
+            scrollTrigger: {
+              trigger: section, end: 'bottom 12%', scrub: true,
+              // A short section on a tall screen stays fully lit when a menu link scrolls to its top.
+              start: () => 'bottom ' + Math.min(0.6 * window.innerHeight, section.offsetHeight),
+            },
+          })
+        })
       }
 
       const motion = gsap.matchMedia()
