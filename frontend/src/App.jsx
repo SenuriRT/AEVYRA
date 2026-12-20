@@ -41,12 +41,22 @@ export default function App() {
   useEffect(() => {
     if (reduced) return
     const context = gsap.context(() => {
-      if (!story) {
-        gsap.to('.hero-frame', {
+      gsap.to('.hero-frame', {
+        opacity: 0, ease: 'none',
+        scrollTrigger: { trigger: story ? '#experience' : '#story', start: 'top 88%', end: 'top 28%', scrub: true },
+      })
+      // The other sections darken the same way, but only once their end has passed the middle of the screen,
+      // so nothing dims while it is still being read. The last one on each page stays lit.
+      gsap.utils.toArray(story ? '#experience, #compare' : '#story, #earth-stories, #science').forEach(section => {
+        gsap.to(section, {
           opacity: 0, ease: 'none',
-          scrollTrigger: { trigger: '#story', start: 'top 88%', end: 'top 28%', scrub: true },
+          scrollTrigger: {
+            trigger: section, end: 'bottom 12%', scrub: true,
+            // A short section on a tall screen stays fully lit when a menu link scrolls to its top.
+            start: () => 'bottom ' + Math.min(0.6 * window.innerHeight, section.offsetHeight),
+          },
         })
-      }
+      })
 
       const motion = gsap.matchMedia()
       motion.add({ all: 'all', desktop: '(min-width: 768px) and (pointer: fine)' }, ({ conditions: { desktop } }) => {
@@ -120,17 +130,16 @@ export default function App() {
 
   useEffect(() => {
     if (reduced) return
-    const element = main.current
-    let frame
-    function refreshOnImageLoad(event) {
-      if (!(event.target instanceof HTMLImageElement)) return
-      window.cancelAnimationFrame(frame)
-      frame = window.requestAnimationFrame(() => ScrollTrigger.refresh())
-    }
-    element.addEventListener('load', refreshOnImageLoad, true)
+    // Loaded images, the region view and opened questions change the page height, which moves every scroll effect.
+    let timer
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => ScrollTrigger.refresh(), 150)
+    })
+    observer.observe(main.current)
     return () => {
-      element.removeEventListener('load', refreshOnImageLoad, true)
-      window.cancelAnimationFrame(frame)
+      observer.disconnect()
+      window.clearTimeout(timer)
     }
   }, [reduced])
 
