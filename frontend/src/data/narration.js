@@ -70,10 +70,10 @@ export function narrate(kind, step, regionId = 'global') {
   const top = Math.max(...known)
   const bottom = Math.min(...known)
   const varied = known.length > 2 && top > bottom
-  const amount = (100 * current.share).toFixed(story.digits) + '%'
+  const percent = (100 * current.share).toFixed(story.digits)
   const pick = versions => versions[current.index % versions.length]
   let trend = ''
-  let said = phrase.cover(amount.replace('%', ' percent'))
+  let said = phrase.cover(percent + ' percent')
   if (varied && current.share === top) {
     trend = `the most of any ${story.noun}`
     said = phrase.most
@@ -88,7 +88,7 @@ export function narrate(kind, step, regionId = 'global') {
     said = pick(same ? phrase.same : difference > 0 ? phrase.more : phrase.less)
   }
   return {
-    caption: `${subject} cover ${amount} of the picture${trend && ', ' + trend}. ${story.sound}`,
+    caption: `${subject} cover ${percent}% of the picture${trend && ', ' + trend}. ${story.sound}`,
     spoken: `${open}, ${said}.`,
   }
 }
